@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>수학 방탈출 : 초월함수 방정식과 부등식</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- KaTeX CSS & JS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    body {
+      font-family: 'Pretendard', sans-serif;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shake 0.3s ease-in-out;
+    }
+    
+    /* 모바일 환경 수식 가로 스크롤바 디자인 */
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(30, 41, 59, 0.5); /* slate-800 */
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(168, 85, 247, 0.5); /* purple-500 */
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-200 selection:bg-purple-500/30 min-h-screen flex flex-col items-center justify-center p-4">
+
+  <div id="app-root" class="max-w-xl w-full"></div>
+
+  <script>
+    // 🚨 선생님 설정 영역 (구글 Apps Script 웹 앱 URL)
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby2sG6yG7O63ChARGxq-II630IEtjnZpL7qZYgzFhJRU_m3nXYmq90WNzHjNi3VwE-mSg/exec";
+
+    // --- Data & State ---
+    const escapeStages = [
+      {
+        id: 1,
+        title: "제 1의 방 : 지수의 교차점",
+        questionText: "다음 방정식의 서로 다른 실근의 개수를 구하시오.",
+        mathTex: "e^x - 2x - 3 = 0",
+        type: "short",
+        answer: 2,
+        hint: "f(x) = e^x - 2x - 3 으로 두고 도함수를 구하여 극솟값의 부호를 확인하세요."
+      },
+      {
+        id: 2,
+        title: "제 2의 방 : 무리수의 환영",
+        questionText: "다음 방정식의 서로 다른 실근의 개수를 구하시오.",
+        mathTex: "x - \\sqrt{x+1} + 2 = 0",
+        type: "short",
+        answer: 0,
+        hint: "f(x) = x - \\sqrt{x+1} + 2 로 두고 정의역(x ≥ -1) 내에서 도함수를 이용하여 최솟값을 구해보세요."
+      },
+      {
+        id: 3,
+        title: "제 3의 방 : 삼각의 파동",
+        questionText: "다음 방정식의 서로 다른 실근의 개수를 구하시오.",
+        mathTex: "x - \\cos x = 0",
+        type: "short",
+        answer: 1,
+        hint: "f(x) = x - \\cos x 로 두고 도함수의 부호를 확인하여 그래프가 단조증가하는지 살펴보세요."
+      },
+      {
+        id: 4,
+        title: "제 4의 방 : 로그의 경계 (객관식)",
+        questionText: "다음 방정식이 서로 다른 두 실근을 갖기 위한 실수 k의 값의 범위로 알맞은 것은?",
+        mathTex: "x - \\ln x = k",
+        type: "choice",
+        options: [
+          "k < 1",
+          "k = 1",
+          "k > 1",
+          "k \\ge 1"
+        ],
+        answer: 3,
+        hint: "f(x) = x - \\ln x 의 최솟값을 구하고, 직선 y=k 가 곡선과 두 번 만나기 위한 y절편 조건을 찾으세요."
+      },
+      {
+        id: 5,
+        title: "제 5의 방 : 절대의 증명",
+        questionText: "모든 실수 x에 대하여 다음 부등식이 항상 성립할 때, 실수 k의 최댓값을 구하시오.",
+        mathTex: "e^x \\ge x + k",
+        type: "short",
+        answer: 1,
+        hint: "f(x) = e^x - x 로 두고 미분하여 최솟값을 찾으세요. 그 최솟값이 k 이상이어야 합니다."
+      },
+      {
+        id: 6,
+        title: "최종의 방 : 지수의 한계 (객관식)",
+        questionText: "다음 방정식이 서로 다른 두 실근을 갖기 위한 실수 k의 값의 범위로 알맞은 것은?",
+        mathTex: "x - e^{x-1} = k",
+        type: "choice",
+        options: [
+          "k < 0",
+          "k = 0",
+          "k > 0",
+          "k \\le 0"
+        ],
+        answer: 1,
+        hint: "f(x) = x - e^{x-1} 로 두고 극댓값을 구하세요. 그래프가 위로 볼록하므로 극댓값보다 작은 위치에 y=k 가 있어야 합니다."
+      }
+    ];
+
+    let state = {
+      isStarted: false,
+      studentName: "",
+      currentStage: 0,
+      inputAnswer: "",
+      errorMsg: "",
+      showHint: false,
+      isEscaped: false,
+      startTime: 0,
+      elapsedTime: 0,
+      penaltyTime: 0,
+      sheetStatus: "기록 전송 대기 중...",
+      isProcessing: false
+    };
+
+    let timerInterval = null;
+
+    // --- Icons (SVG) ---
+    const icons = {
+      lock: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+      unlock: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`,
+      doorOpen: `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto text-purple-400 mb-6"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>`,
+      keyRound: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-fuchsia-400"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>`,
+      alertCircle: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>`,
+      helpCircle: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>`,
+      user: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+      clock: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+      chevronRight: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`,
+      rotateCcw: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`
+    };
+
+    // --- Utils ---
+    function formatTime(ms, penaltySec = 0) {
+      const totalMs = ms + (penaltySec * 1000);
+      const minutes = Math.floor(totalMs / 60000);
+      const seconds = Math.floor((totalMs % 60000) / 1000);
+      const milliseconds = Math.floor((totalMs % 1000) / 10);
+      return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${milliseconds.toString().padStart(2, '0')}`;
+    }
+
+    // --- Actions ---
+    function handleStart() {
+      const nameInput = document.getElementById('student-name');
+      const name = nameInput.value.trim();
+      if (!name) {
+        document.getElementById('name-error').classList.remove('hidden');
+        return;
+      }
+      state.studentName = name;
+      state.isStarted = true;
+      state.startTime = Date.now();
+      
+      // 타이머 시작 (렌더링 부하를 줄이기 위해 DOM만 직접 업데이트)
+      timerInterval = setInterval(() => {
+        state.elapsedTime = Date.now() - state.startTime;
+        const timerDisplay = document.getElementById('timer-display');
+        if (timerDisplay) {
+          timerDisplay.textContent = formatTime(state.elapsedTime, state.penaltyTime);
+        }
+      }, 50);
+
+      renderApp();
+    }
+
+    function sendRecordToGoogleSheet() {
+      if (!GOOGLE_SCRIPT_URL) return;
+      
+      state.sheetStatus = "전송 중...";
+      renderApp();
+
+      const formattedTime = formatTime(state.elapsedTime, state.penaltyTime);
+      const url = `${GOOGLE_SCRIPT_URL}?name=${encodeURIComponent(state.studentName)}&score=${escapeStages.length}&time=${encodeURIComponent(formattedTime)}&penalty=${state.penaltyTime}`;
+      
+      fetch(url, { method: 'GET', mode: 'no-cors' })
+        .then(() => {
+          state.sheetStatus = "✓ 선생님의 기록장으로 전송되었습니다.";
+          renderApp();
+        })
+        .catch(e => {
+          console.error("전송 오류:", e);
+          state.sheetStatus = "❌ 전송에 실패했습니다. 선생님께 화면을 보여주세요.";
+          renderApp();
+        });
+    }
+
+    function handleSubmit(e) {
+      e.preventDefault();
+      if (state.isProcessing) return;
+      
+      const inputAnswerEl = document.getElementById('inputAnswer');
+      state.inputAnswer = inputAnswerEl.value;
+
+      if (state.inputAnswer === "") {
+        state.errorMsg = "정답을 입력해주세요.";
+        renderApp();
+        return;
+      }
+
+      state.isProcessing = true;
+      const numAnswer = parseInt(state.inputAnswer, 10);
+      const stageData = escapeStages[state.currentStage];
+      
+      if (numAnswer === stageData.answer) {
+        // 정답 처리
+        inputAnswerEl.className = "w-full sm:w-2/3 bg-slate-900 border-2 rounded-lg px-4 py-3 text-center focus:outline-none transition-all font-sans text-xl border-green-500 text-green-400 ring-1 ring-green-500 shadow-[0_0_15px_rgba(34,197,94,0.4)]";
+        
+        setTimeout(() => {
+          state.errorMsg = "";
+          state.inputAnswer = "";
+          state.showHint = false;
+          state.isProcessing = false;
+          
+          if (state.currentStage === escapeStages.length - 1) {
+            clearInterval(timerInterval);
+            state.isEscaped = true;
+            sendRecordToGoogleSheet();
+          } else {
+            state.currentStage += 1;
+            renderApp();
+          }
+        }, 600);
+
+      } else {
+        // 오답 처리 (패널티 누적)
+        state.penaltyTime += 10;
+        
+        inputAnswerEl.className = "w-full sm:w-2/3 bg-slate-900 border-2 rounded-lg px-4 py-3 text-center focus:outline-none transition-all font-sans text-xl border-red-500 text-red-400 animate-shake";
+        
+        // 깜빡임 효과를 위해 DOM 직접 제어
+        const penaltyAlert = document.getElementById('penalty-alert');
+        penaltyAlert.textContent = `+ ${state.penaltyTime}초 패널티 누적`;
+        penaltyAlert.classList.remove('hidden');
+        
+        setTimeout(() => {
+          state.errorMsg = "정답이 일치하지 않습니다. (+10초)";
+          state.isProcessing = false;
+          penaltyAlert.classList.add('hidden');
+          renderApp(); // UI 원상복구
+        }, 600);
+      }
+    }
+
+    function handleReset() {
+      clearInterval(timerInterval);
+      state = {
+        isStarted: false,
+        studentName: "",
+        currentStage: 0,
+        inputAnswer: "",
+        errorMsg: "",
+        showHint: false,
+        isEscaped: false,
+        startTime: 0,
+        elapsedTime: 0,
+        penaltyTime: 0,
+        sheetStatus: "기록 전송 대기 중...",
+        isProcessing: false
+      };
+      renderApp();
+    }
+
+    function toggleHint() {
+      state.showHint = !state.showHint;
+      state.inputAnswer = document.getElementById('inputAnswer').value;
+      renderApp();
+    }
+
+    // --- Render Logic ---
+    function renderApp() {
+      const root = document.getElementById('app-root');
+      
+      // 1. 시작 화면
+      if (!state.isStarted) {
+        root.innerHTML = `
+          <div class="max-w-md w-full mx-auto bg-slate-800 rounded-2xl shadow-2xl overflow-hidden border border-slate-700 text-center p-8 relative">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 to-fuchsia-500"></div>
+            ${icons.lock.replace('<svg', '<svg class="w-16 h-16 mx-auto text-purple-400 mb-6"')}
+            <h1 class="text-3xl font-bold text-white mb-2">미적분 방탈출</h1>
+            <p class="text-slate-400 mb-8">초월함수를 활용한 방정식과 부등식의 비밀을 푸세요.</p>
+            
+            <div class="bg-slate-900 rounded-lg p-5 mb-6 text-left border border-slate-700">
+              <h2 class="text-sm font-semibold text-purple-400 mb-3 flex items-center">
+                ${icons.alertCircle.replace('<svg', '<svg class="w-4 h-4 mr-2"')} 미션 정보
+              </h2>
+              <ul class="text-sm text-slate-300 space-y-2">
+                <li>• <strong class="text-white">범위:</strong> 방정식의 실근 개수 및 부등식의 증명</li>
+                <li>• <strong class="text-white">유형:</strong> 주관식(정수) 및 객관식 혼합 6문항</li>
+                <li>• <strong class="text-purple-400">규칙:</strong> 정확한 정수나 보기 번호를 입력해야 탈출 가능합니다.</li>
+                <li>• <strong class="text-red-400">주의:</strong> 오답 시 시간에 <strong>+10초 패널티</strong>가 누적됩니다.</li>
+              </ul>
+            </div>
+
+            <div class="mb-6">
+              <div class="flex items-center text-sm font-medium text-slate-300 mb-2">
+                ${icons.user.replace('<svg', '<svg class="w-4 h-4 mr-1"')} 학번 및 이름 입력
+              </div>
+              <input type="text" id="student-name" placeholder="예: 30101 홍길동"
+                class="w-full bg-slate-950 border border-slate-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all" autocomplete="off" />
+              <p id="name-error" class="hidden text-red-400 text-xs mt-2 text-left">학번과 이름을 입력해주세요.</p>
+            </div>
+            
+            <button onclick="handleStart()"
+              class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-4 rounded-xl transition-all duration-200 shadow-lg shadow-purple-900/50 flex items-center justify-center">
+              탈출 시작하기 ${icons.chevronRight.replace('<svg', '<svg class="ml-2 w-5 h-5"')}
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // 2. 결과 화면
+      if (state.isEscaped) {
+        root.innerHTML = `
+          <div class="max-w-md w-full mx-auto bg-slate-800 rounded-2xl shadow-2xl border border-purple-500/30 p-8 text-center transition-all">
+            ${icons.doorOpen}
+            <h1 class="text-3xl font-bold text-purple-400 mb-4">방탈출 성공!</h1>
+            
+            <div class="bg-slate-900 rounded-xl p-6 mb-6 border border-slate-700">
+              <div class="flex items-center justify-center space-x-2 text-slate-400 mb-2">
+                ${icons.clock.replace('<svg', '<svg class="w-4 h-4"')}
+                <span class="text-sm font-semibold">${state.studentName} 학생의 최종 기록</span>
+              </div>
+              <div class="text-5xl font-mono font-bold text-fuchsia-400 mb-4 tracking-wider">
+                ${formatTime(state.elapsedTime, state.penaltyTime)}
+              </div>
+              
+              <div class="grid grid-cols-2 gap-4 border-t border-slate-800 pt-4 mt-2">
+                <div>
+                  <div class="text-xs text-slate-500 mb-1">통과 여부</div>
+                  <div class="text-xl font-semibold text-white flex items-center justify-center">
+                    <span class="text-emerald-400 mr-1">✓</span> ALL PASS
+                  </div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-500 mb-1">누적 패널티</div>
+                  <div class="text-xl font-semibold text-white flex items-center justify-center">
+                    ${icons.alertCircle.replace('<svg', '<svg class="w-5 h-5 mr-1 text-red-400"')} + ${state.penaltyTime}초
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-sm font-semibold mb-6">
+              <span class="${state.sheetStatus.includes('✓') ? 'text-emerald-400 bg-emerald-400/10' : 'text-amber-400 bg-amber-400/10'} px-4 py-2 rounded-lg inline-block">
+                ${state.sheetStatus}
+              </span>
+            </div>
+
+            <button onclick="handleReset()" class="w-full py-4 px-4 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-semibold transition-colors flex items-center justify-center gap-2">
+              ${icons.rotateCcw} 새 학생으로 도전하기
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // 3. 게임 플레이 화면
+      const stageData = escapeStages[state.currentStage];
+      let progressHtml = escapeStages.map((_, index) => `
+        <div class="flex flex-col items-center">
+          <div class="w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center border-2 transition-colors duration-300
+            ${index < state.currentStage ? 'bg-purple-500/20 border-purple-400 text-purple-400' : 
+              index === state.currentStage ? 'bg-fuchsia-500/20 border-fuchsia-400 text-fuchsia-400 shadow-[0_0_15px_rgba(217,70,239,0.4)]' : 
+              'bg-slate-800 border-slate-700 text-slate-600'}">
+            ${index < state.currentStage ? icons.unlock.replace('<svg', '<svg class="w-4 h-4 md:w-5 md:h-5"') : icons.lock.replace('<svg', '<svg class="w-4 h-4 md:w-5 md:h-5"')}
+          </div>
+        </div>
+      `).join('');
+
+      root.innerHTML = `
+        <div class="mb-6 text-center">
+          <h1 class="text-2xl md:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-400 mb-6 tracking-tight">
+            방정식과 부등식의 비밀
+          </h1>
+          
+          <!-- 상단 타이머 & 정보 바 -->
+          <div class="flex justify-between items-center bg-slate-900 border border-slate-700 rounded-xl p-4 mb-6 shadow-sm relative">
+            <div class="flex items-center space-x-2 font-mono text-xl text-purple-400">
+              ${icons.clock}
+              <span id="timer-display">${formatTime(state.elapsedTime, state.penaltyTime)}</span>
+            </div>
+            <div class="text-sm font-semibold text-slate-400 flex items-center gap-4">
+              <span class="hidden sm:inline">${state.studentName}</span>
+              <span class="text-red-400">패널티: +${state.penaltyTime}초</span>
+            </div>
+            <!-- 오답 알림 플로팅 메시지 -->
+            <div id="penalty-alert" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg animate-pulse whitespace-nowrap z-10"></div>
+          </div>
+
+          <div class="flex justify-center items-center gap-2 md:gap-4">
+            ${progressHtml}
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-2xl relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500"></div>
+          
+          <div class="flex items-center gap-3 mb-6 border-b border-slate-800 pb-4">
+            ${icons.keyRound}
+            <h2 class="text-xl font-bold text-slate-100">${stageData.title}</h2>
+          </div>
+
+          <div class="bg-slate-800/50 rounded-xl p-6 mb-8 border border-slate-700/50 shadow-inner">
+            <div class="flex flex-col gap-3 text-lg md:text-xl text-slate-200 leading-relaxed font-medium">
+              <span>${stageData.questionText}</span>
+              <div class="text-center text-lg sm:text-2xl mt-4 math-tex overflow-x-auto custom-scrollbar pb-2" data-tex="${stageData.mathTex}"></div>
+              
+              <!-- 객관식 보기 렌더링 영역 -->
+              ${stageData.type === 'choice' ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 w-full">
+                  ${stageData.options.map((opt, i) => `
+                    <div class="bg-slate-900 border border-slate-600 rounded-lg p-3 sm:p-4 flex items-center gap-3">
+                      <span class="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-slate-700 text-slate-300 flex items-center justify-center text-sm sm:text-base font-bold border border-slate-500">${i + 1}</span>
+                      <div class="math-tex text-base sm:text-lg overflow-x-auto custom-scrollbar" data-tex="${opt}"></div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+              
+            </div>
+          </div>
+
+          <form id="escape-form" class="space-y-4">
+            <div class="bg-slate-950 p-6 rounded-xl border border-slate-700 shadow-inner mb-6 flex flex-col items-center">
+              <label class="block text-sm font-medium text-slate-400 mb-4 text-center">
+                ${stageData.type === 'choice' ? '알맞은 보기의 번호(1~4)를 입력하세요.' : '도출해 낸 정답(정수)을 입력하세요.'}
+              </label>
+              
+              <input
+                type="number"
+                id="inputAnswer"
+                value="${state.inputAnswer}"
+                placeholder="정답 입력"
+                class="w-full sm:w-2/3 bg-slate-900 border-2 border-slate-600 rounded-lg px-4 py-3 text-center text-fuchsia-400 focus:outline-none focus:border-fuchsia-500 focus:ring-1 focus:ring-fuchsia-500 transition-all font-sans text-xl"
+                autocomplete="off"
+              />
+              
+              ${stageData.type === 'short' ? `
+              <div class="mt-4 text-xs md:text-sm text-slate-500 text-center bg-slate-900/50 p-3 rounded-lg w-full">
+                <p>* 값이 음수일 경우 <span class="text-slate-300">- 부호</span>를 포함하여 입력하세요 (예: -2).</p>
+              </div>
+              ` : ''}
+            </div>
+
+            ${state.errorMsg ? `
+              <div class="flex items-center gap-2 text-rose-400 bg-rose-400/10 p-3 rounded-lg animate-pulse">
+                ${icons.alertCircle}
+                <p class="text-sm">${state.errorMsg}</p>
+              </div>
+            ` : ''}
+
+            <button
+              type="submit"
+              class="w-full bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white font-bold py-4 rounded-lg shadow-lg hover:shadow-fuchsia-500/25 transition-all duration-200 flex items-center justify-center gap-2 text-lg"
+            >
+              ${icons.unlock}
+              잠금 해제 시도
+            </button>
+          </form>
+
+          <div class="mt-6 border-t border-slate-800 pt-6">
+            <button 
+              type="button"
+              onclick="toggleHint()"
+              class="flex items-center gap-2 text-slate-400 hover:text-amber-400 transition-colors text-sm font-medium"
+            >
+              ${icons.helpCircle}
+              ${state.showHint ? "힌트 숨기기" : "힌트 보기"}
+            </button>
+            
+            ${state.showHint ? `
+              <div class="mt-3 p-4 bg-amber-400/10 border border-amber-400/20 rounded-lg text-amber-200/90 text-sm leading-relaxed">
+                ${stageData.hint}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      // Attach event listener
+      document.getElementById('escape-form').addEventListener('submit', handleSubmit);
+      
+      // Request Math rendering
+      waitForKatex();
+    }
+
+    // --- KaTeX Rendering Logic ---
+    function renderAllMath() {
+      const mathElements = document.querySelectorAll('.math-tex');
+      mathElements.forEach(el => {
+        const tex = el.getAttribute('data-tex');
+        if (tex) {
+          katex.render(tex, el, {
+            displayMode: true,
+            throwOnError: false
+          });
+        }
+      });
+    }
+
+    function waitForKatex() {
+      if (window.katex) { 
+        renderAllMath(); 
+      } else { 
+        setTimeout(waitForKatex, 100); 
+      }
+    }
+
+    // --- Initialize ---
+    renderApp();
+
+  </script>
+</body>
+</html>
